@@ -666,7 +666,7 @@
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="拖动滑块调整酒馆页面大小"
+                            android:text="拖动缩放整页（宽屏已自动铺满）"
                             android:textSize="11.5sp" />
                     </LinearLayout>
 

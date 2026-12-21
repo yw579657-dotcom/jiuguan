@@ -182,7 +182,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         private const val BATTERY_DEFAULT_SIZE_SP = 10
 
         // 酒馆页面缩放（控制台滑块，作用于主 WebView；100% 为原始比例）
-        private const val KEY_PAGE_ZOOM_PERCENT = "page_zoom_percent"
+        private const val KEY_PAGE_ZOOM_PERCENT = "page_zoom_percent_v2"
         private const val PAGE_ZOOM_MIN_PERCENT = 70
         private const val PAGE_ZOOM_MAX_PERCENT = 150
         private const val PAGE_ZOOM_STEP_PERCENT = 5
@@ -818,10 +818,13 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     }
 
     /**
-     * 把控制台的页面缩放比例作用到主 WebView 的酒馆页面。
-     * 用根节点 CSS zoom 实现（与手机浏览器页面缩放的效果最接近），
-     * 通过单独的 style 节点写入，页面重载后由 onPageFinished 自动补回。
-     * 100% 时移除该 style，原页面完全恢复。
+     * 主 WebView 的酒馆页面布局修正：
+     * 1) 酒馆在视口宽度 > 1000px 时沿用桌面布局，主聊天栏宽度取自 power_user.chat_width
+     *    （本账号是 25vw），所以在平板竖屏上只占中间四分之一，两边是空的。
+     *    酒馆自己的 mobile-styles.css 只在 <= 1000px 时把 #sheld/--sheldWidth 设为整屏。
+     *    App 内直接把 --sheldWidth 覆盖成 100vw（>=1001px 时），页面就能铺满，不依赖缩放。
+     * 2) 控制台的“页面缩放”滑块仍用根节点 CSS zoom 实现，默认 100%；100% 时移除该 style。
+     * 页面每次加载完由 onPageFinished 自动注入/补回。
      */
     private fun applyPageZoomToWebView(percent: Int = getPageZoomPercent()) {
         if (!::webView.isInitialized || mainWebViewDestroyed || isFinishing || isDestroyed) return
@@ -829,6 +832,14 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         val scale = pct / 100.0
         val js = """
             (function () {
+              var fitId = 'stv-page-fit';
+              var fit = document.getElementById(fitId);
+              if (!fit) {
+                fit = document.createElement('style');
+                fit.id = fitId;
+                (document.head || document.documentElement).appendChild(fit);
+              }
+              fit.textContent = '@media (min-width: 1001px) { :root { --sheldWidth: 100vw !important; } }';
               var id = 'stv-page-zoom';
               var old = document.getElementById(id);
               if ($pct === 100) {
@@ -5663,9 +5674,9 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 @Suppress("DEPRECATION")
                 packageManager.getPackageInfo(packageName, 0)
             }
-            info.versionName?.trim()?.ifEmpty { "1.5.3" } ?: "1.5.3"
+            info.versionName?.trim()?.ifEmpty { "1.5.4" } ?: "1.5.4"
         } catch (_: Exception) {
-            "1.5.3"
+            "1.5.4"
         }
     }
 
