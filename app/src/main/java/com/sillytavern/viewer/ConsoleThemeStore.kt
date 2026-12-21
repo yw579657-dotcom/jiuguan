@@ -93,7 +93,7 @@ object ConsoleThemeStore {
     "showVersionBadge": true,
     "titleText": "手账",
     "verBadgeText": "春",
-    "order": ["bookmarks", "tiles", "perf", "pip", "rows", "easter"],
+    "order": ["bookmarks", "tiles", "perf", "pip", "zoom", "rows", "easter"],
     "hiddenSections": ["footer"]
   },
   "backdrop": {

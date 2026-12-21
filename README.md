@@ -6,6 +6,19 @@
 
 ---
 
+## 本仓库（定制版，基于上游 1.5.1 / `1beta` 分支）
+
+本仓库是 `yw579657-dotcom/jiuguan`，在上游 `tlknightl/jiuguan` v1.5.1 的基础上增加了以下定制：
+
+- **控制台 → 页面缩放**：新增一张与现有控制台外观同主题的卡片，带滑块，范围 70%–150%（默认 100%）。只作用于 App 内打开的酒馆主页面，不与浏览器页面缩放叠加，也不会修改酒馆服务器或浏览器设置。
+- **App 内更新源改为本仓库**：控制台「检查更新与仓库」的检测、APK 下载、项目仓库按钮都指向 `yw579657-dotcom/jiuguan` 的 Releases；后续在本仓库发布更高版本号（如 `v1.5.3`）即可在 App 里直接更新。
+
+页面缩放通过根节点 CSS `zoom` 实现，超过 100% 时使用 `100vw/100dvh` 的扩展浮层（ORIGIN、StoryChoiceGenerator、卡库面板等）会随页面一起放大，若出现溢出可调回 100% 或按需处理。
+
+发版步骤：修改 `app/build.gradle.kts` 里的 `versionCode` / `versionName` 并推送 → 等 GitHub Actions 的 **Build Debug APK** 产出 APK → 在 GitHub 创建对应 tag（如 `v1.5.3`）的 Release 并上传 APK 资产。App 端只认 Releases，不需要重新配置。
+
+---
+
 ## 下载安装
 
 1. 打开右侧（或页面底部）的 **发行版 / Releases**，下载最新版本里的 `SillyTavernViewer-*.apk`；
@@ -97,5 +110,4 @@ gradle assembleDebug
 ## 开源协议
 
 [MIT License](LICENSE)
-
 

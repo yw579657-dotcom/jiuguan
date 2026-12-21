@@ -18,6 +18,7 @@ import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -180,6 +181,13 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         private const val BATTERY_MAX_SIZE_SP = 22
         private const val BATTERY_DEFAULT_SIZE_SP = 10
 
+        // 酒馆页面缩放（控制台滑块，作用于主 WebView；100% 为原始比例）
+        private const val KEY_PAGE_ZOOM_PERCENT = "page_zoom_percent"
+        private const val PAGE_ZOOM_MIN_PERCENT = 70
+        private const val PAGE_ZOOM_MAX_PERCENT = 150
+        private const val PAGE_ZOOM_STEP_PERCENT = 5
+        private const val PAGE_ZOOM_DEFAULT_PERCENT = 100
+
         // 极简可拖动时间浮标持久化键与字号范围
         private const val KEY_SHOW_TIME = "show_time_indicator"
         private const val KEY_TIME_12H_FORMAT = "time_12h_format"
@@ -197,12 +205,12 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         private const val KEY_AUTO_LOGIN_HTTP_AUTH = "auto_login_http_auth"
 
         // 内置 GitHub 官方仓库与版本更新检测（不走第三方镜像）
-        private const val GITHUB_REPO_URL = "https://github.com/tlknightl/jiuguan"
-        private const val GITHUB_RELEASES_LATEST_URL = "https://github.com/tlknightl/jiuguan/releases/latest"
+        private const val GITHUB_REPO_URL = "https://github.com/yw579657-dotcom/jiuguan"
+        private const val GITHUB_RELEASES_LATEST_URL = "https://github.com/yw579657-dotcom/jiuguan/releases/latest"
         // latest 接口不受列表缓存影响，但会忽略 prerelease（预发行）版本
-        private const val GITHUB_API_LATEST_RELEASE = "https://api.github.com/repos/tlknightl/jiuguan/releases/latest"
+        private const val GITHUB_API_LATEST_RELEASE = "https://api.github.com/repos/yw579657-dotcom/jiuguan/releases/latest"
         // 列表接口能拿到 beta 等预发行版本，但 GitHub 侧存在几分钟列表缓存延迟；两路合并取最高版本最稳妥
-        private const val GITHUB_API_RELEASES_LIST = "https://api.github.com/repos/tlknightl/jiuguan/releases?per_page=30"
+        private const val GITHUB_API_RELEASES_LIST = "https://api.github.com/repos/yw579657-dotcom/jiuguan/releases?per_page=30"
         private const val KEY_AUTO_CHECK_UPDATE = "auto_check_update"
         private const val KEY_IGNORED_UPDATE_VERSION = "ignored_update_version"
         private const val KEY_PENDING_INSTALL_APK_PATH = "pending_install_apk_path"
@@ -802,6 +810,41 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             palette = ConsoleThemePalette.applyColorOverrides(palette, customColors)
         }
         return palette
+    }
+
+    private fun getPageZoomPercent(): Int {
+        val raw = prefs.getInt(KEY_PAGE_ZOOM_PERCENT, PAGE_ZOOM_DEFAULT_PERCENT)
+        return raw.coerceIn(PAGE_ZOOM_MIN_PERCENT, PAGE_ZOOM_MAX_PERCENT)
+    }
+
+    /**
+     * 把控制台的页面缩放比例作用到主 WebView 的酒馆页面。
+     * 用根节点 CSS zoom 实现（与手机浏览器页面缩放的效果最接近），
+     * 通过单独的 style 节点写入，页面重载后由 onPageFinished 自动补回。
+     * 100% 时移除该 style，原页面完全恢复。
+     */
+    private fun applyPageZoomToWebView(percent: Int = getPageZoomPercent()) {
+        if (!::webView.isInitialized || mainWebViewDestroyed || isFinishing || isDestroyed) return
+        val pct = percent.coerceIn(PAGE_ZOOM_MIN_PERCENT, PAGE_ZOOM_MAX_PERCENT)
+        val scale = pct / 100.0
+        val js = """
+            (function () {
+              var id = 'stv-page-zoom';
+              var old = document.getElementById(id);
+              if ($pct === 100) {
+                if (old && old.parentNode) old.parentNode.removeChild(old);
+                return;
+              }
+              var s = old;
+              if (!s) {
+                s = document.createElement('style');
+                s.id = id;
+                (document.head || document.documentElement).appendChild(s);
+              }
+              s.textContent = 'html { zoom: $scale !important; }';
+            })();
+        """.trimIndent()
+        runCatching { webView.evaluateJavascript(js, null) }
     }
 
     private fun applyConsoleTypography(root: View, palette: ConsoleThemePalette, vararg skipIds: Int) {
@@ -1975,6 +2018,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     authAutoTriedKeys.clear()
                     commitVerifiedHttpAuthAccounts()
                     injectDownloadHelperScript()
+                    applyPageZoomToWebView()
                     if (isSameHostAsTavern(parsedUri!!)) {
                         injectPasswordHelperScript()
                         injectPasteAssistScript()
@@ -4034,6 +4078,13 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         val dotPipKeepAlive = dialogView.findViewById<View>(R.id.dotPipKeepAlive)
         val tvPipKeepAliveStatus = dialogView.findViewById<TextView>(R.id.tvPipKeepAliveStatus)
 
+        val cardPageZoom = dialogView.findViewById<LinearLayout>(R.id.cardPageZoom)
+        val ivPageZoom = dialogView.findViewById<ImageView>(R.id.ivPageZoom)
+        val tvPageZoomTitle = dialogView.findViewById<TextView>(R.id.tvPageZoomTitle)
+        val tvPageZoomSubtitle = dialogView.findViewById<TextView>(R.id.tvPageZoomSubtitle)
+        val tvPageZoomValue = dialogView.findViewById<TextView>(R.id.tvPageZoomValue)
+        val seekPageZoom = dialogView.findViewById<SeekBar>(R.id.seekPageZoom)
+
         val cardConsoleRows = dialogView.findViewById<LinearLayout>(R.id.cardConsoleRows)
         val rowNotifySettings = dialogView.findViewById<LinearLayout>(R.id.rowNotifySettings)
         val ivRowNotify = dialogView.findViewById<ImageView>(R.id.ivRowNotify)
@@ -4133,6 +4184,20 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             radiusPx = dpF(14),
             density = density
         )
+        cardPageZoom.background = palette.roundedCard(
+            fillColor = palette.surfaceTile,
+            strokeColor = palette.borderSubtle,
+            strokePx = cardStrokePx,
+            radiusPx = dpF(14),
+            density = density
+        )
+        ivPageZoom.setColorFilter(palette.textSecondary)
+        tvPageZoomTitle.setTextColor(palette.textPrimary)
+        tvPageZoomSubtitle.setTextColor(palette.textSecondary)
+        tvPageZoomValue.setTextColor(palette.accent)
+        seekPageZoom.progressTintList = ColorStateList.valueOf(palette.accent)
+        seekPageZoom.thumbTintList = ColorStateList.valueOf(palette.accent)
+        seekPageZoom.progressBackgroundTintList = ColorStateList.valueOf(palette.borderSubtle)
         divRow1.setBackgroundColor(palette.divider)
         divRow2.setBackgroundColor(palette.divider)
         divRow3.setBackgroundColor(palette.divider)
@@ -4204,7 +4269,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             }
             cfg.titleSizeSp?.let { tvConsoleTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, it) }
             cfg.tileTitleSizeSp?.let { sz ->
-                listOf(tvTileScreenOnTitle, tvTileBgAliveTitle, tvTileReplyNotifyTitle, tvTileBackNavTitle, tvPerfModeTitle, tvPipKeepAliveTitle).forEach {
+                listOf(tvTileScreenOnTitle, tvTileBgAliveTitle, tvTileReplyNotifyTitle, tvTileBackNavTitle, tvPerfModeTitle, tvPipKeepAliveTitle, tvPageZoomTitle).forEach {
                     it.setTextSize(TypedValue.COMPLEX_UNIT_SP, sz)
                 }
             }
@@ -4217,6 +4282,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 listOf(
                     tvTileScreenOnStatus, tvTileBgAliveStatus, tvTileReplyNotifyStatus, tvTileBackNavStatus,
                     tvPerfModeSubtitle, tvPerfModeStatus, tvPipKeepAliveSubtitle, tvPipKeepAliveStatus,
+                    tvPageZoomSubtitle, tvPageZoomValue,
                     tvRowNotifySummary, tvRowDisplaySummary, tvRowTriggerSummary, tvRowAppearanceSummary, tvRowUpdateVersion
                 ).forEach {
                     it.setTextSize(TypedValue.COMPLEX_UNIT_SP, sz)
@@ -4256,6 +4322,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 (sectionTilesGrid.layoutParams as? LinearLayout.LayoutParams)?.topMargin = sgPx
                 (cardPerformanceMode.layoutParams as? LinearLayout.LayoutParams)?.topMargin = (sgPx - dp(4)).coerceAtLeast(dp(4))
                 (cardPipKeepAlive.layoutParams as? LinearLayout.LayoutParams)?.topMargin = (sgPx - dp(6)).coerceAtLeast(dp(4))
+                (cardPageZoom.layoutParams as? LinearLayout.LayoutParams)?.topMargin = (sgPx - dp(4)).coerceAtLeast(dp(4))
                 (cardConsoleRows.layoutParams as? LinearLayout.LayoutParams)?.topMargin = sgPx
             }
             cfg.cardPaddingDp?.let { padDp ->
@@ -4266,6 +4333,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 val vPad = (p - dp(2)).coerceAtLeast(dp(6))
                 cardPerformanceMode.setPadding(p, vPad, p, vPad)
                 cardPipKeepAlive.setPadding(p, vPad, p, vPad)
+                cardPageZoom.setPadding(p, vPad, p, vPad)
             }
             cfg.rowMinHeightDp?.let { mhDp ->
                 val mhPx = dp(mhDp)
@@ -4301,6 +4369,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             cfg.hiddenSections?.let { hidden ->
                 if ("perf" in hidden) cardPerformanceMode.visibility = View.GONE
                 if ("pip" in hidden) cardPipKeepAlive.visibility = View.GONE
+                if ("zoom" in hidden) cardPageZoom.visibility = View.GONE
                 if ("footer" in hidden) tvConsoleFooterHint.visibility = View.GONE
                 if ("easter" in hidden) {
                     divEasterEgg.visibility = View.GONE
@@ -4313,6 +4382,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     "tiles" to sectionTilesGrid,
                     "perf" to cardPerformanceMode,
                     "pip" to cardPipKeepAlive,
+                    "zoom" to cardPageZoom,
                     "rows" to cardConsoleRows,
                     "easter" to sectionEasterEgg
                 )
@@ -4322,6 +4392,11 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 }
                 listOf("bookmarks", "tiles", "perf", "pip", "rows").forEach { key ->
                     sectionMap[key]?.let { if (it !in orderedViews) orderedViews.add(it) }
+                }
+                // 旧主题的 order 里没有 zoom；统一插到设置行卡片之前，避免跑到最底部
+                if (cardPageZoom !in orderedViews) {
+                    val rowsIndex = orderedViews.indexOf(cardConsoleRows)
+                    if (rowsIndex >= 0) orderedViews.add(rowsIndex, cardPageZoom) else orderedViews.add(cardPageZoom)
                 }
                 if (tvConsoleFooterHint !in orderedViews) orderedViews.add(tvConsoleFooterHint)
                 if (divEasterEgg !in orderedViews) orderedViews.add(divEasterEgg)
@@ -4334,6 +4409,24 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             }
         }
         applyConsoleTypography(layoutSettingsRoot, palette, R.id.tvConsoleEasterEgg, R.id.tvCurrentSiteUrl)
+
+        val initialPageZoom = getPageZoomPercent()
+        seekPageZoom.max = (PAGE_ZOOM_MAX_PERCENT - PAGE_ZOOM_MIN_PERCENT) / PAGE_ZOOM_STEP_PERCENT
+        seekPageZoom.progress = (initialPageZoom - PAGE_ZOOM_MIN_PERCENT) / PAGE_ZOOM_STEP_PERCENT
+        tvPageZoomValue.text = "${initialPageZoom}%"
+        seekPageZoom.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val zoomPercent = PAGE_ZOOM_MIN_PERCENT + progress * PAGE_ZOOM_STEP_PERCENT
+                tvPageZoomValue.text = "${zoomPercent}%"
+                if (fromUser) {
+                    prefs.edit().putInt(KEY_PAGE_ZOOM_PERCENT, zoomPercent).apply()
+                    applyPageZoomToWebView(zoomPercent)
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
 
         val createdDialog = AppCompatDialog(sheetCtx, getBottomSheetThemeResId())
         createdDialog.setContentView(dialogView)
@@ -5570,9 +5663,9 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 @Suppress("DEPRECATION")
                 packageManager.getPackageInfo(packageName, 0)
             }
-            info.versionName?.trim()?.ifEmpty { "1.5.1" } ?: "1.5.1"
+            info.versionName?.trim()?.ifEmpty { "1.5.2" } ?: "1.5.2"
         } catch (_: Exception) {
-            "1.5.1"
+            "1.5.2"
         }
     }
 

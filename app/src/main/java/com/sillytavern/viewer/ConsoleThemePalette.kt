@@ -978,7 +978,7 @@ data class ConsoleThemePalette(
                 val indStr = lo.optString("indicatorShape", "").trim().lowercase().takeIf {
                     it in setOf("circle", "square", "rounded_square", "diamond", "bar")
                 }
-                val allowedOrder = setOf("bookmarks", "tiles", "perf", "pip", "rows", "easter")
+                val allowedOrder = setOf("bookmarks", "tiles", "perf", "pip", "zoom", "rows", "easter")
                 val orderList = lo.optJSONArray("order")?.let { arr ->
                     val list = mutableListOf<String>()
                     for (i in 0 until arr.length()) {
@@ -987,7 +987,7 @@ data class ConsoleThemePalette(
                     }
                     list.takeIf { it.isNotEmpty() }
                 }
-                val allowedHidden = setOf("perf", "pip", "easter", "footer")
+                val allowedHidden = setOf("perf", "pip", "zoom", "easter", "footer")
                 val hiddenSet = lo.optJSONArray("hiddenSections")?.let { arr ->
                     val set = mutableSetOf<String>()
                     for (i in 0 until arr.length()) {
@@ -1156,7 +1156,7 @@ data class ConsoleThemePalette(
                 put("showVersionBadge", cfg?.showVersionBadge ?: true)
                 cfg?.titleText?.let { put("titleText", it) }
                 cfg?.verBadgeText?.let { put("verBadgeText", it) }
-                put("order", JSONArray(cfg?.order ?: listOf("bookmarks", "tiles", "perf", "pip", "rows", "easter")))
+                put("order", JSONArray(cfg?.order ?: listOf("bookmarks", "tiles", "perf", "pip", "zoom", "rows", "easter")))
                 put("hiddenSections", JSONArray(cfg?.hiddenSections?.toList() ?: emptyList<String>()))
             }
             val bd = palette.backdropConfig
