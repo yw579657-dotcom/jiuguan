@@ -5663,9 +5663,9 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 @Suppress("DEPRECATION")
                 packageManager.getPackageInfo(packageName, 0)
             }
-            info.versionName?.trim()?.ifEmpty { "1.5.2" } ?: "1.5.2"
+            info.versionName?.trim()?.ifEmpty { "1.5.3" } ?: "1.5.3"
         } catch (_: Exception) {
-            "1.5.2"
+            "1.5.3"
         }
     }
 

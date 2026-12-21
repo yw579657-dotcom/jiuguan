@@ -10,6 +10,7 @@
 
 本仓库是 `yw579657-dotcom/jiuguan`，在上游 `tlknightl/jiuguan` v1.5.1 的基础上增加了以下定制：
 
+- **Claude 图标 / 名称**：沿用上游 `SillyTavernViewer-1.5.1Claude.apk` 的图标与桌面名称（包名仍是 `com.sillytavern.viewer`）。
 - **控制台 → 页面缩放**：新增一张与现有控制台外观同主题的卡片，带滑块，范围 70%–150%（默认 100%）。只作用于 App 内打开的酒馆主页面，不与浏览器页面缩放叠加，也不会修改酒馆服务器或浏览器设置。
 - **App 内更新源改为本仓库**：控制台「检查更新与仓库」的检测、APK 下载、项目仓库按钮都指向 `yw579657-dotcom/jiuguan` 的 Releases；后续在本仓库发布更高版本号（如 `v1.5.3`）即可在 App 里直接更新。
 
@@ -110,4 +111,3 @@ gradle assembleDebug
 ## 开源协议
 
 [MIT License](LICENSE)
-
