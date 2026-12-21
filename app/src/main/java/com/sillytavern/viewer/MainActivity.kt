@@ -823,7 +823,12 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
      *    （本账号是 25vw），所以在平板竖屏上只占中间四分之一，两边是空的。
      *    酒馆自己的 mobile-styles.css 只在 <= 1000px 时把 #sheld/--sheldWidth 设为整屏。
      *    App 内直接把 --sheldWidth 覆盖成 100vw（>=1001px 时），页面就能铺满，不依赖缩放。
-     * 2) 控制台的“页面缩放”滑块仍用根节点 CSS zoom 实现，默认 100%；100% 时移除该 style。
+     * 2) 角色管理（#right-nav-panel）原本是酒馆桌面布局的右侧 fillRight 侧栏；这里把它改成
+     *    和顶栏其他图标一样的「从上方落下」drawer 布局（绝对定位、顶端对齐顶栏下沿、
+     *    高度自适应、超出 max-height 时内部滚动）。同时给 .fillLeft/.fillRight 固定在屏幕内，
+     *    避免新版 Chromium 把酒馆那句 `calc(... +1px)`（缺空格）当成合法算式后，
+     *    fillRight 的 left 变成 150vw 把面板推到屏幕外。
+     * 3) 控制台的“页面缩放”滑块仍用根节点 CSS zoom 实现，默认 100%；100% 时移除该 style。
      * 页面每次加载完由 onPageFinished 自动注入/补回。
      */
     private fun applyPageZoomToWebView(percent: Int = getPageZoomPercent()) {
@@ -839,7 +844,14 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 fit.id = fitId;
                 (document.head || document.documentElement).appendChild(fit);
               }
-              fit.textContent = '@media (min-width: 1001px) { :root { --sheldWidth: 100vw !important; } }';
+              fit.textContent = [
+                '@media (min-width: 1001px) {',
+                '  :root { --sheldWidth: 100vw !important; }',
+                '  .fillLeft, .fillRight { left: 0 !important; right: 0 !important; }',
+                '  #right-nav-panel { position: absolute !important; left: 0 !important; right: 0 !important; margin: 0 auto !important; top: var(--topBarBlockSize) !important; width: 100vw !important; max-width: 100vw !important; height: 0; max-height: calc(100dvh - calc(var(--topBarBlockSize) + var(--bottomFormBlockSize))) !important; overflow-y: hidden !important; display: none; z-index: 3000; }',
+                '  #right-nav-panel.openDrawer { display: flex !important; height: auto !important; height: calc-size(auto, size) !important; overflow-y: auto !important; }',
+                '}'
+              ].join('\n');
               var id = 'stv-page-zoom';
               var old = document.getElementById(id);
               if ($pct === 100) {
@@ -5674,9 +5686,9 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 @Suppress("DEPRECATION")
                 packageManager.getPackageInfo(packageName, 0)
             }
-            info.versionName?.trim()?.ifEmpty { "1.5.4" } ?: "1.5.4"
+            info.versionName?.trim()?.ifEmpty { "1.5.5" } ?: "1.5.5"
         } catch (_: Exception) {
-            "1.5.4"
+            "1.5.5"
         }
     }
 

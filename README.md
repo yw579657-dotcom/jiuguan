@@ -12,6 +12,7 @@
 
 - **Claude 图标 / 名称**：沿用上游 `SillyTavernViewer-1.5.1Claude.apk` 的图标与桌面名称（包名仍是 `com.sillytavern.viewer`）。
 - **宽屏自动铺满**：酒馆在视口宽度 > 1000px 时会用桌面布局，主聊天栏宽度取自 `power_user.chat_width`（当前账号为 25vw，所以平板竖屏只占中间一小条）。App 会在页面中注入 `@media (min-width: 1001px) { :root { --sheldWidth: 100vw !important; } }`，让页面铺满整屏；<=1000px 时仍然使用酒馆自带的移动端布局。仅 App 内生效，不改酒馆设置、不改浏览器。
+- **角色管理改为顶栏下拉**：宽屏下 `#right-nav-panel` 原是右侧 `fillRight` 侧栏；App 注入样式把它改成和顶栏其他图标一样的下拉面板（顶端贴顶栏下沿、宽度 100vw、高度自适应、超长时内部滚动）。同时把 `.fillLeft/.fillRight` 钉在屏内（`left/right: 0`），避免新版 Chromium 把酒馆的 `calc(... +1px)` 当合法算式后把 `fillRight` 的 `left` 算成 `150vw`、导致面板跑到屏幕外。
 - **控制台 → 页面缩放**：新增一张与现有控制台外观同主题的卡片，带滑块，范围 70%–150%（默认 100%）。它是整体缩放，不再承担“铺满”的任务；默认 100% 时配合上面的自动铺满即可。
 - **App 内更新源改为本仓库**：控制台「检查更新与仓库」的检测、APK 下载、项目仓库按钮都指向 `yw579657-dotcom/jiuguan` 的 Releases；后续在本仓库发布更高版本号（如 `v1.5.3`）即可在 App 里直接更新。
 
